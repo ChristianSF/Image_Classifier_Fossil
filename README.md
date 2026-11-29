@@ -27,7 +27,7 @@ As métricas são acurácia, F1 macro e ponderado, AUC-ROC one-vs-rest (macro, p
 
 ### GBIF (fonte atual)
 
-A coleção F do MNHN é publicada no GBIF sob licença CC BY 4.0. Contagens de novembro de 2026:
+A coleção F do MNHN é publicada no GBIF sob licença CC BY 4.0. Contagens de novembro de 2026, com a taxonomia GBIF Backbone (o notebook usa o Catalogue of Life, que dá números parecidos, por exemplo cerca de 25,5 mil para Mollusca; os valores finais são os do download com DOI):
 
 | | Espécimes com imagem |
 |---|---|
