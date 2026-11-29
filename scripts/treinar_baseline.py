@@ -38,12 +38,25 @@ def carregar_imagem(caminho, rotulo):
     return img, rotulo
 
 
-def criar_dataset(df, classes, batch, embaralhar, seed):
+def mascara_bordas(frac: float) -> tf.Tensor:
+    """Máscara 1 no centro e 0 numa faixa de `frac` da altura e da largura em cada lado."""
+    altura, largura = TAMANHO_IMG
+    bh, bl = int(altura * frac), int(largura * frac)
+    m = np.zeros((altura, largura, 1), np.float32)
+    m[bh:altura - bh, bl:largura - bl] = 1
+    return tf.constant(m)
+
+
+def criar_dataset(df, classes, batch, embaralhar, seed, frac_bordas=0.0):
     idx = {c: i for i, c in enumerate(classes)}
     ds = tf.data.Dataset.from_tensor_slices((df["caminho"].values, df["rotulo"].map(idx).values))
     if embaralhar:
         ds = ds.shuffle(len(df), seed=seed, reshuffle_each_iteration=True)
     ds = ds.map(carregar_imagem, num_parallel_calls=tf.data.AUTOTUNE)
+    if frac_bordas > 0:
+        # pinta a moldura de preto em todos os splits, antes da augmentation do modelo
+        mascara = mascara_bordas(frac_bordas)
+        ds = ds.map(lambda img, y: (img * mascara, y), num_parallel_calls=tf.data.AUTOTUNE)
     return ds.batch(batch).prefetch(tf.data.AUTOTUNE)
 
 
@@ -91,6 +104,11 @@ def main():
     p.add_argument("--sem-augmentation", action="store_true", help="Reproduz o setup de 2021")
     p.add_argument("--sem-peso-classes", action="store_true")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument(
+        "--mascarar-bordas", type=float, default=0.0,
+        help="Pinta de preto uma faixa dessa fração em cada lado, no treino, na validação e no teste "
+             "(ex: 0.08 esconde réguas e barras de escala). 0 desliga.",
+    )
     args = p.parse_args()
 
     keras.utils.set_random_seed(args.seed)
@@ -101,9 +119,9 @@ def main():
     classes = sorted(df["rotulo"].unique())
     treino, val, teste = (df[df["split"] == s] for s in ("treino", "val", "teste"))
 
-    ds_treino = criar_dataset(treino, classes, args.batch, True, args.seed)
-    ds_val = criar_dataset(val, classes, args.batch, False, args.seed)
-    ds_teste = criar_dataset(teste, classes, args.batch, False, args.seed)
+    ds_treino = criar_dataset(treino, classes, args.batch, True, args.seed, args.mascarar_bordas)
+    ds_val = criar_dataset(val, classes, args.batch, False, args.seed, args.mascarar_bordas)
+    ds_teste = criar_dataset(teste, classes, args.batch, False, args.seed, args.mascarar_bordas)
 
     pesos = None
     if not args.sem_peso_classes:
@@ -150,6 +168,7 @@ def main():
         "classes": classes,
         "augmentation": not args.sem_augmentation,
         "peso_classes": not args.sem_peso_classes,
+        "mascarar_bordas": args.mascarar_bordas,
         "seed": args.seed,
     }
     relatorio = classification_report(
