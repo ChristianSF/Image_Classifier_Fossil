@@ -4,6 +4,13 @@ Classificação automática de fósseis a partir de fotografias de acervos de mu
 
 O projeto começou em 2021 como iniciação científica na Unicamp, com imagens da [coleção de fósseis do Muséum national d'Histoire naturelle](https://www.gbif.org/dataset/b275a4c1-9859-4f3c-8ead-d86dde820fbc) (MNHN, Paris) e redes neurais convolucionais. Hoje ele continua como parte de um mestrado em Ciência da Computação na UNIFESP, voltado a visão computacional e modelos de linguagem.
 
+## Orientação
+
+O projeto conta com a orientação de:
+
+- Carolina Zabini
+- Alisson Mazzoni
+
 ## Tarefas
 
 | Tarefa | Classes |
@@ -75,6 +82,8 @@ A CNN é a mesma de 2021, baseada no tutorial de classificação de imagens do T
 
 O total é de cerca de 3,99 milhões de parâmetros, e 99% deles estão na camada densa depois do Flatten. As convoluções em si são pequenas (cerca de 23 mil parâmetros). Isso ajuda a entender o overfitting de 2021: a rede tem capacidade de sobra para memorizar alguns milhares de imagens, mas extrai poucas características visuais.
 
+![CNN de 2021 x CNN atual](docs/figuras/arquitetura_cnn_2021_x_atual.png)
+
 Treino em [`scripts/treinar_baseline.py`](scripts/treinar_baseline.py):
 
 - perda: entropia cruzada categórica esparsa sobre os logits; o softmax só é aplicado na avaliação e no app;
@@ -89,13 +98,16 @@ Com `--sem-augmentation --sem-peso-classes --epocas 10`, o treino fica próximo 
 
 ```
 01_coleta_gbif.ipynb             GBIF -> metadados_gbif.csv + imagens/<classe>/*.jpg (Google Drive)
-02_pipeline_baseline_cnn.ipynb   inventário -> preparar_splits.py -> treinar_baseline.py -> comparação
+02_pipeline_baseline_cnn.ipynb   inventário -> preparar_splits.py -> treinar_baseline.py -> comparação e diagnóstico
+03_modelos_fundacao.ipynb        splits.csv do 02 -> embeddings (DINOv2, CLIP, BioCLIP) -> sonda linear e zero-shot
   preparar_splits.py             imagens/ -> deduplicação por md5 -> split estratificado (CSV)
   treinar_baseline.py            CSV de splits -> treino -> avaliação no teste -> métricas e modelo
 streamlit_app.py                 análise dos dados + classificador com upload de imagem
 ```
 
-O notebook `02_pipeline_baseline_cnn.ipynb` roda tudo de uma vez no Colab, para qualquer pasta com uma subpasta por classe (as imagens de 2021 no Drive ou as do GBIF): inventário com duplicatas e arquivos ilegíveis, amostra de 3 imagens por classe, split, dois experimentos (a configuração de 2021 e a atual) e a comparação com a referência trivial da classe majoritária. Os resultados ficam no Drive.
+O notebook `02_pipeline_baseline_cnn.ipynb` roda tudo de uma vez no Colab, para qualquer pasta com uma subpasta por classe (as imagens de 2021 no Drive ou as do GBIF): inventário com duplicatas e arquivos ilegíveis, amostra de 3 imagens por classe, split, os experimentos de treino (a configuração de 2021, a atual e as duas com as bordas da imagem mascaradas) e a comparação com a referência trivial da classe majoritária. Depois, diagnostica o que o modelo aprendeu: imagens com os erros mais confiantes, verificação de vazamento entre treino e teste (quase cópias), Grad-CAM e um teste de oclusão (sem bordas, tons de cinza, só as bordas) que mede a dependência de réguas, barras de escala e cor. Os resultados ficam no Drive.
+
+O notebook `03_modelos_fundacao.ipynb` usa o mesmo split para comparar a CNN com modelos pré-treinados sem ajuste fino: sonda linear sobre embeddings de DINOv2, CLIP e BioCLIP, zero-shot de CLIP e BioCLIP, e os mesmos testes de robustez.
 
 ## Como usar
 
@@ -115,7 +127,11 @@ Abra [`notebooks/01_coleta_gbif.ipynb`](notebooks/01_coleta_gbif.ipynb) no Colab
 
 Abra [`notebooks/02_pipeline_baseline_cnn.ipynb`](notebooks/02_pipeline_baseline_cnn.ipynb), ajuste `IMAGENS` e `SAIDA` na configuração e rode tudo. As seções abaixo mostram os mesmos passos pela linha de comando.
 
-### 3. Split
+### 3. Modelos de fundação
+
+Depois do notebook 02 (que gera o `splits.csv`), abra [`notebooks/03_modelos_fundacao.ipynb`](notebooks/03_modelos_fundacao.ipynb) com o mesmo `SAIDA`. Os embeddings ficam salvos no Drive, em `SAIDA/modelos_fundacao/`, e não são recalculados numa segunda execução.
+
+### 4. Split
 
 Qualquer pasta com uma subpasta por classe serve (o nome da subpasta vira o rótulo):
 
@@ -125,15 +141,15 @@ Qualquer pasta com uma subpasta por classe serve (o nome da subpasta vira o rót
 
 Imagens idênticas (mesmo md5) são removidas, inclusive a mesma imagem com rótulos diferentes, e classes com menos de `--min-por-classe` imagens (padrão 20) são descartadas. O split padrão é 70/15/15, estratificado.
 
-### 4. Treino e avaliação
+### 5. Treino e avaliação
 
 ```bash
 !python scripts/treinar_baseline.py --splits data/splits_filo.csv --saida modelos/filo_cnn
 ```
 
-Gera em `--saida`: `modelo.keras`, `classes.json`, `metricas.json`, `relatorio.txt`, `matriz_confusao.csv`, `curvas_roc.csv` e `historico.csv`. Para reproduzir o setup de 2021, use `--sem-augmentation --sem-peso-classes --epocas 10`.
+Gera em `--saida`: `modelo.keras`, `classes.json`, `metricas.json`, `relatorio.txt`, `matriz_confusao.csv`, `curvas_roc.csv` e `historico.csv`. Para reproduzir o setup de 2021, use `--sem-augmentation --sem-peso-classes --epocas 10`. Com `--mascarar-bordas 0.08`, uma faixa de 8% em cada lado é pintada de preto em todas as imagens (treino, validação e teste), escondendo réguas e barras de escala.
 
-### 5. App
+### 6. App
 
 ```bash
 MODELO_DIR=modelos/filo_cnn streamlit run app/streamlit_app.py
@@ -166,9 +182,12 @@ scripts/
   gerar_imagens_sinteticas.py  Imagens falsas para testar o pipeline
 notebooks/
   01_coleta_gbif.ipynb         Coleta pelo GBIF para o Google Drive
-  02_pipeline_baseline_cnn.ipynb  Inventário, split, treino e avaliação da CNN baseline
+  02_pipeline_baseline_cnn.ipynb  Inventário, split, treino, avaliação e diagnóstico da CNN baseline
+  03_modelos_fundacao.ipynb    DINOv2, CLIP e BioCLIP: sonda linear, zero-shot e robustez
+  registros/                   Execuções salvas do Colab, com as saídas (resultados de referência)
   *.ipynb (CamelCase)          Notebooks originais de 2021 (EDA e treinos)
 data/dados_mnhn_2021.csv       Metadados da coleta de 2021
+docs/figuras/                  Figuras (diagrama da CNN de 2021 x atual)
 img/                           Imagens de exemplo usadas no app
 legacy/                        Crawler e apps de 2021, mantidos como histórico
 reports/                       Revisões da literatura (geral e sobre CNNs em fósseis)
