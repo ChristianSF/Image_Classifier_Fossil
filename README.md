@@ -184,6 +184,7 @@ notebooks/
   01_coleta_gbif.ipynb         Coleta pelo GBIF para o Google Drive
   02_pipeline_baseline_cnn.ipynb  Inventário, split, treino, avaliação e diagnóstico da CNN baseline
   03_modelos_fundacao.ipynb    DINOv2, CLIP e BioCLIP: sonda linear, zero-shot e robustez
+  registros/                   Execuções salvas do Colab, com as saídas (resultados de referência)
   *.ipynb (CamelCase)          Notebooks originais de 2021 (EDA e treinos)
 data/dados_mnhn_2021.csv       Metadados da coleta de 2021
 docs/figuras/                  Figuras (diagrama da CNN de 2021 x atual)
