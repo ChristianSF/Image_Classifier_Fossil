@@ -37,7 +37,7 @@ A coleção F do MNHN é publicada no GBIF sob licença CC BY 4.0. Contagens de 
 | Arthropoda | 4.668 (Insecta 1.574, Malacostraca 1.276, Trilobita 1.206, outras) |
 | Bryozoa | 2.300 (Gymnolaemata 1.232, Stenolaemata 1.059) |
 
-O notebook [`notebooks/coleta_gbif.ipynb`](notebooks/coleta_gbif.ipynb) pede um download ao GBIF (Darwin Core Archive, com DOI citável), monta os metadados e baixa as imagens para o Google Drive, uma por espécime, em `imagens/<filo>/<gbifID>.jpg`.
+O notebook [`notebooks/01_coleta_gbif.ipynb`](notebooks/01_coleta_gbif.ipynb) pede um download ao GBIF (Darwin Core Archive, com DOI citável), monta os metadados e baixa as imagens para o Google Drive, uma por espécime, em `imagens/<filo>/<gbifID>.jpg`.
 
 **Situação atual:** os metadados são obtidos normalmente pelo GBIF, mas o servidor de imagens do MNHN (`mediaphoto.mnhn.fr`) recusa downloads automáticos (HTTP 403, proteção da Cloudflare). O acesso em lote às imagens foi solicitado ao MNHN, com apoio do GBIF France. O notebook testa o acesso com poucas imagens e para antes do download completo se receber 403.
 
@@ -88,11 +88,14 @@ Com `--sem-augmentation --sem-peso-classes --epocas 10`, o treino fica próximo 
 ## Pipeline
 
 ```
-coleta_gbif.ipynb        GBIF -> metadados_gbif.csv + imagens/<classe>/*.jpg (Google Drive)
-preparar_splits.py       imagens/ -> deduplicação por md5 -> split estratificado (CSV)
-treinar_baseline.py      CSV de splits -> treino -> avaliação no teste -> métricas e modelo
-streamlit_app.py         análise dos dados + classificador com upload de imagem
+01_coleta_gbif.ipynb             GBIF -> metadados_gbif.csv + imagens/<classe>/*.jpg (Google Drive)
+02_pipeline_baseline_cnn.ipynb   inventário -> preparar_splits.py -> treinar_baseline.py -> comparação
+  preparar_splits.py             imagens/ -> deduplicação por md5 -> split estratificado (CSV)
+  treinar_baseline.py            CSV de splits -> treino -> avaliação no teste -> métricas e modelo
+streamlit_app.py                 análise dos dados + classificador com upload de imagem
 ```
+
+O notebook `02_pipeline_baseline_cnn.ipynb` roda tudo de uma vez no Colab, para qualquer pasta com uma subpasta por classe (as imagens de 2021 no Drive ou as do GBIF): inventário com duplicatas e arquivos ilegíveis, amostra de 3 imagens por classe, split, dois experimentos (a configuração de 2021 e a atual) e a comparação com a referência trivial da classe majoritária. Os resultados ficam no Drive.
 
 ## Como usar
 
@@ -106,9 +109,13 @@ O projeto foi pensado para rodar no Google Colab.
 
 ### 1. Coleta
 
-Abra [`notebooks/coleta_gbif.ipynb`](notebooks/coleta_gbif.ipynb) no Colab. É preciso uma conta gratuita no [GBIF](https://www.gbif.org), com as credenciais guardadas nos Secrets do Colab como `GBIF_USER`, `GBIF_PWD` e `GBIF_EMAIL`.
+Abra [`notebooks/01_coleta_gbif.ipynb`](notebooks/01_coleta_gbif.ipynb) no Colab. É preciso uma conta gratuita no [GBIF](https://www.gbif.org), com as credenciais guardadas nos Secrets do Colab como `GBIF_USER`, `GBIF_PWD` e `GBIF_EMAIL`.
 
-### 2. Split
+### 2. Pipeline completo no Colab
+
+Abra [`notebooks/02_pipeline_baseline_cnn.ipynb`](notebooks/02_pipeline_baseline_cnn.ipynb), ajuste `IMAGENS` e `SAIDA` na configuração e rode tudo. As seções abaixo mostram os mesmos passos pela linha de comando.
+
+### 3. Split
 
 Qualquer pasta com uma subpasta por classe serve (o nome da subpasta vira o rótulo):
 
@@ -118,7 +125,7 @@ Qualquer pasta com uma subpasta por classe serve (o nome da subpasta vira o rót
 
 Imagens idênticas (mesmo md5) são removidas, inclusive a mesma imagem com rótulos diferentes, e classes com menos de `--min-por-classe` imagens (padrão 20) são descartadas. O split padrão é 70/15/15, estratificado.
 
-### 3. Treino e avaliação
+### 4. Treino e avaliação
 
 ```bash
 !python scripts/treinar_baseline.py --splits data/splits_filo.csv --saida modelos/filo_cnn
@@ -126,7 +133,7 @@ Imagens idênticas (mesmo md5) são removidas, inclusive a mesma imagem com rót
 
 Gera em `--saida`: `modelo.keras`, `classes.json`, `metricas.json`, `relatorio.txt`, `matriz_confusao.csv`, `curvas_roc.csv` e `historico.csv`. Para reproduzir o setup de 2021, use `--sem-augmentation --sem-peso-classes --epocas 10`.
 
-### 4. App
+### 5. App
 
 ```bash
 MODELO_DIR=modelos/filo_cnn streamlit run app/streamlit_app.py
@@ -158,7 +165,8 @@ scripts/
   treinar_baseline.py          Treina e avalia a CNN
   gerar_imagens_sinteticas.py  Imagens falsas para testar o pipeline
 notebooks/
-  coleta_gbif.ipynb            Coleta pelo GBIF para o Google Drive
+  01_coleta_gbif.ipynb         Coleta pelo GBIF para o Google Drive
+  02_pipeline_baseline_cnn.ipynb  Inventário, split, treino e avaliação da CNN baseline
   *.ipynb (CamelCase)          Notebooks originais de 2021 (EDA e treinos)
 data/dados_mnhn_2021.csv       Metadados da coleta de 2021
 img/                           Imagens de exemplo usadas no app
