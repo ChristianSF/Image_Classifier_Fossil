@@ -163,6 +163,8 @@ notebooks/
 data/dados_mnhn_2021.csv       Metadados da coleta de 2021
 img/                           Imagens de exemplo usadas no app
 legacy/                        Crawler e apps de 2021, mantidos como histórico
+reports/                       Revisões da literatura (geral e sobre CNNs em fósseis)
+research_notes/                Notas de pesquisa que embasam as revisões
 ```
 
 ## O projeto de 2021 (iniciação científica, Unicamp)
