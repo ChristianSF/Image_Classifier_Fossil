@@ -34,6 +34,19 @@ As métricas são acurácia, F1 macro e ponderado, AUC-ROC one-vs-rest (macro, p
 
 ### GBIF (fonte atual)
 
+As imagens vêm de coleções de museus publicadas no GBIF. Em novembro de 2026, o GBIF tinha cerca de 1,38 milhão de registros de fósseis com imagem. O notebook de coleta está configurado para quatro museus, com a licença conferida imagem por imagem:
+
+| Museu | Registros de fósseis com imagem | Licença das imagens | Filos com mais registros |
+|---|---|---|---|
+| Yale Peabody Museum (Paleontologia de Invertebrados) | 281.835 | CC0 | Mollusca, Brachiopoda, Arthropoda, Echinodermata |
+| Natural History Museum, Londres | 362.240 | CC BY 4.0 | Echinodermata, Arthropoda, Mollusca, Brachiopoda |
+| Smithsonian NMNH (Paleobiologia) | 109.992 | quase todas CC0 | Arthropoda, Echinodermata, Mollusca |
+| MNHN Paris (coleção F) | 138.792 | CC BY 4.0 (17% CC BY-NC-ND) | Mollusca, Arthropoda, Bryozoa |
+
+Os números contam registros, não imagens: um registro pode ter várias fotos do mesmo espécime. Os filos usados em comum são Mollusca, Arthropoda, Brachiopoda e Echinodermata; Bryozoa só tem volume no MNHN e em Yale. Só entram imagens CC0 ou CC BY; CC0 dispensa autorização e atribuição, e CC BY exige crédito ao detentor dos direitos, que o notebook guarda para cada imagem.
+
+#### MNHN
+
 A coleção F do MNHN é publicada no GBIF sob licença CC BY 4.0. Contagens de novembro de 2026, com a taxonomia GBIF Backbone (o notebook usa o Catalogue of Life, que dá números parecidos, por exemplo cerca de 25,5 mil para Mollusca; os valores finais são os do download com DOI):
 
 | | Espécimes com imagem |
@@ -44,9 +57,9 @@ A coleção F do MNHN é publicada no GBIF sob licença CC BY 4.0. Contagens de 
 | Arthropoda | 4.668 (Insecta 1.574, Malacostraca 1.276, Trilobita 1.206, outras) |
 | Bryozoa | 2.300 (Gymnolaemata 1.232, Stenolaemata 1.059) |
 
-O notebook [`notebooks/01_coleta_gbif.ipynb`](notebooks/01_coleta_gbif.ipynb) pede um download ao GBIF (Darwin Core Archive, com DOI citável), monta os metadados e baixa as imagens para o Google Drive, uma por espécime, em `imagens/<filo>/<gbifID>.jpg`.
+O notebook [`notebooks/01_coleta_gbif.ipynb`](notebooks/01_coleta_gbif.ipynb) pede um download ao GBIF (Darwin Core Archive, com DOI citável), monta os metadados e baixa as imagens para o Google Drive, uma por espécime, em `imagens/<museu>/<filo>/<gbifID>.jpg`. Um único download cobre os quatro museus; o notebook testa o acesso a cada museu e segue só com os que respondem.
 
-**Situação atual:** os metadados são obtidos normalmente pelo GBIF, mas o servidor de imagens do MNHN (`mediaphoto.mnhn.fr`) recusa downloads automáticos (HTTP 403, proteção da Cloudflare). O acesso em lote às imagens foi solicitado ao MNHN, com apoio do GBIF France. O notebook testa o acesso com poucas imagens e para antes do download completo se receber 403.
+**Situação atual:** os metadados são obtidos normalmente pelo GBIF, mas o servidor de imagens do MNHN (`mediaphoto.mnhn.fr`) responde HTTP 403. Segundo o GBIF France (novembro de 2026), a causa é um ataque cibernético em andamento no MNHN, que deixou fora do ar todos os sites e serviços hospedados pelo museu; a equipe de coleções do MNHN foi consultada sobre a previsão de volta. Enquanto isso, outras coleções com imagens abertas (Yale Peabody, NHM Londres, Smithsonian) servem de alternativa. Por isso o MNHN fica fora de `MUSEUS_ATIVOS` até o serviço voltar.
 
 ### Coleta de 2021
 
@@ -97,7 +110,7 @@ Com `--sem-augmentation --sem-peso-classes --epocas 10`, o treino fica próximo 
 ## Pipeline
 
 ```
-01_coleta_gbif.ipynb             GBIF -> metadados_gbif.csv + imagens/<classe>/*.jpg (Google Drive)
+01_coleta_gbif.ipynb             GBIF (vários museus) -> metadados_gbif.csv + imagens/<museu>/<filo>/*.jpg (Google Drive)
 02_pipeline_baseline_cnn.ipynb   inventário -> preparar_splits.py -> treinar_baseline.py -> comparação e diagnóstico
 03_modelos_fundacao.ipynb        splits.csv do 02 -> embeddings (DINOv2, CLIP, BioCLIP) -> sonda linear e zero-shot
   preparar_splits.py             imagens/ -> deduplicação por md5 -> split estratificado (CSV)
@@ -121,7 +134,7 @@ O projeto foi pensado para rodar no Google Colab.
 
 ### 1. Coleta
 
-Abra [`notebooks/01_coleta_gbif.ipynb`](notebooks/01_coleta_gbif.ipynb) no Colab. É preciso uma conta gratuita no [GBIF](https://www.gbif.org), com as credenciais guardadas nos Secrets do Colab como `GBIF_USER`, `GBIF_PWD` e `GBIF_EMAIL`.
+Abra [`notebooks/01_coleta_gbif.ipynb`](notebooks/01_coleta_gbif.ipynb) no Colab. É preciso uma conta gratuita no [GBIF](https://www.gbif.org), com as credenciais guardadas nos Secrets do Colab como `GBIF_USER`, `GBIF_PWD` e `GBIF_EMAIL`. Escolha os museus em `MUSEUS_ATIVOS` e os filos em `FILOS`. Para os notebooks seguintes, use `imagens/<museu>` como `IMAGENS` para um museu só, ou `imagens` para todos os museus juntos.
 
 ### 2. Pipeline completo no Colab
 
@@ -181,7 +194,7 @@ scripts/
   treinar_baseline.py          Treina e avalia a CNN
   gerar_imagens_sinteticas.py  Imagens falsas para testar o pipeline
 notebooks/
-  01_coleta_gbif.ipynb         Coleta pelo GBIF para o Google Drive
+  01_coleta_gbif.ipynb         Coleta de vários museus pelo GBIF para o Google Drive
   02_pipeline_baseline_cnn.ipynb  Inventário, split, treino, avaliação e diagnóstico da CNN baseline
   03_modelos_fundacao.ipynb    DINOv2, CLIP e BioCLIP: sonda linear, zero-shot e robustez
   registros/                   Execuções salvas do Colab, com as saídas (resultados de referência)
