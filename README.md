@@ -4,12 +4,99 @@ Classificação automática de fósseis a partir de fotografias de acervos de mu
 
 O projeto começou em 2021 como iniciação científica na Unicamp, com imagens da [coleção de fósseis do Muséum national d'Histoire naturelle](https://www.gbif.org/dataset/b275a4c1-9859-4f3c-8ead-d86dde820fbc) (MNHN, Paris) e redes neurais convolucionais. Hoje ele continua como parte de um mestrado em Ciência da Computação na UNIFESP, voltado a visão computacional e modelos de linguagem.
 
+## O que é um filo
+
+A biologia organiza os seres vivos, e também os fósseis, numa classificação hierárquica chamada **taxonomia**. Cada nível agrupa organismos com parentesco e características em comum, e cada grupo fica dentro de um grupo maior. Do mais amplo para o mais específico, os níveis principais são:
+
+**Domínio > Reino > Filo > Classe > Ordem > Família > Gênero > Espécie**
+
+O **filo** é um dos níveis mais amplos dentro de um reino. Ele reúne organismos que compartilham o mesmo plano corporal básico, ou seja, a mesma "arquitetura" do corpo. Os filos que aparecem neste projeto são:
+
+| Filo | O que caracteriza | Exemplos |
+|---|---|---|
+| Arthropoda | Exoesqueleto e patas articuladas | Trilobitas, insetos, crustáceos, ostracodes |
+| Mollusca | Corpo mole, quase sempre protegido por concha | Caramujos (Gastropoda), mariscos (Bivalvia), amonites e lulas (Cephalopoda) |
+| Bryozoa | Animais minúsculos que vivem em colônias com esqueleto calcário | Colônias ramificadas ou em forma de crosta |
+| Brachiopoda | Concha de duas valvas, uma de cima e outra de baixo (nos bivalves, as valvas ficam dos lados) | Rhynchonellata, Strophomenata |
+| Echinodermata | Esqueleto de placas e simetria em cinco partes | Ouriços-do-mar, estrelas-do-mar, crinoides (lírios-do-mar) |
+
+A árvore abaixo mostra o caminho completo, do reino até a espécie, para dois fósseis bem conhecidos: um trilobita e uma amonite.
+
+```mermaid
+flowchart TD
+    D["Domínio<br/>Eukarya"] --> R["Reino<br/>Animalia"]
+    R --> F1["Filo<br/>Arthropoda"]
+    R --> F2["Filo<br/>Mollusca"]
+    F1 --> C1["Classe<br/>Trilobita"]
+    F2 --> C2["Classe<br/>Cephalopoda"]
+    C1 --> O1["Ordem<br/>Ptychopariida"]
+    C2 --> O2["Ordem<br/>Ammonitida"]
+    O1 --> Fa1["Família<br/>Alokistocaridae"]
+    O2 --> Fa2["Família<br/>Dactylioceratidae"]
+    Fa1 --> G1["Gênero<br/><i>Elrathia</i>"]
+    Fa2 --> G2["Gênero<br/><i>Dactylioceras</i>"]
+    G1 --> E1["Espécie<br/><i>Elrathia kingii</i>"]
+    G2 --> E2["Espécie<br/><i>Dactylioceras commune</i>"]
+    classDef topo fill:#eeeeee,stroke:#777777,color:#1a1a1a
+    classDef arthropoda fill:#fde2c4,stroke:#d9822b,color:#1a1a1a
+    classDef mollusca fill:#d6e8fa,stroke:#3a7bd5,color:#1a1a1a
+    classDef filo stroke-width:3px,font-weight:bold
+    class D,R topo
+    class F1,C1,O1,Fa1,G1,E1 arthropoda
+    class F2,C2,O2,Fa2,G2,E2 mollusca
+    class F1,F2 filo
+```
+
+Quanto mais baixo o nível, mais grupos existem e mais parecidos eles são entre si. Por isso a classificação fica mais difícil a cada nível: separar filos é a tarefa mais fácil, separar classes dentro de um filo é mais difícil, e chegar à espécie, a partir de uma foto, costuma exigir um especialista. Este projeto trabalha nos níveis de filo e de classe. A árvore abaixo mostra os filos e as principais classes presentes nos dados.
+
+```mermaid
+flowchart LR
+    R["Reino Animalia"] --> A["Arthropoda"]
+    R --> M["Mollusca"]
+    R --> B["Bryozoa"]
+    R --> Br["Brachiopoda"]
+    R --> E["Echinodermata"]
+    A --> A1["Trilobita"]
+    A --> A2["Insecta"]
+    A --> A3["Ostracoda"]
+    A --> A4["Malacostraca"]
+    M --> M1["Gastropoda"]
+    M --> M2["Bivalvia"]
+    M --> M3["Cephalopoda"]
+    M --> M4["Scaphopoda"]
+    M --> M5["Polyplacophora"]
+    B --> B1["Stenolaemata"]
+    B --> B2["Gymnolaemata"]
+    Br --> Br1["Rhynchonellata"]
+    Br --> Br2["Strophomenata"]
+    E --> E1["Echinoidea"]
+    E --> E2["Crinoidea"]
+    E --> E3["Asteroidea"]
+    classDef topo fill:#eeeeee,stroke:#777777,color:#1a1a1a
+    classDef arthropoda fill:#fde2c4,stroke:#d9822b,color:#1a1a1a
+    classDef mollusca fill:#d6e8fa,stroke:#3a7bd5,color:#1a1a1a
+    classDef bryozoa fill:#dff2d8,stroke:#4c9a2a,color:#1a1a1a
+    classDef brachiopoda fill:#efe0f7,stroke:#8e44ad,color:#1a1a1a
+    classDef echinodermata fill:#fbd9e0,stroke:#c0392b,color:#1a1a1a
+    classDef filo stroke-width:3px,font-weight:bold
+    class R topo
+    class A,A1,A2,A3,A4 arthropoda
+    class M,M1,M2,M3,M4,M5 mollusca
+    class B,B1,B2 bryozoa
+    class Br,Br1,Br2 brachiopoda
+    class E,E1,E2,E3 echinodermata
+    class A,M,B,Br,E filo
+```
+
+A hierarquia também ajuda a avaliar os erros: confundir dois gêneros da mesma família é um erro menor do que confundir dois filos, e isso faz parte das análises planejadas para o projeto.
+
 ## Orientação
 
 O projeto conta com a orientação de:
 
+- Lilian Berton
 - Carolina Zabini
-- Alisson Mazzoni
+- Alysson Mazzoni
 
 ## Tarefas
 
