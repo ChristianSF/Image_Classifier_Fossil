@@ -200,6 +200,7 @@ Com `--sem-augmentation --sem-peso-classes --epocas 10`, o treino fica próximo 
 01_coleta_gbif.ipynb             GBIF (vários museus) -> metadados_gbif.csv + imagens/<museu>/<filo>/*.jpg (Google Drive)
 02_pipeline_baseline_cnn.ipynb   inventário -> preparar_splits.py -> treinar_baseline.py -> comparação e diagnóstico
 03_modelos_fundacao.ipynb        splits.csv do 02 -> embeddings (DINOv2, CLIP, BioCLIP) -> sonda linear e zero-shot
+04_analise_exploratoria.ipynb    coleta do 01 -> validações, funil, imagens, atalhos de estilo, quase-duplicatas, split agrupado
   preparar_splits.py             imagens/ -> deduplicação por md5 -> split estratificado (CSV)
   treinar_baseline.py            CSV de splits -> treino -> avaliação no teste -> métricas e modelo
 streamlit_app.py                 análise dos dados + classificador com upload de imagem
@@ -222,6 +223,8 @@ O projeto foi pensado para rodar no Google Colab.
 ### 1. Coleta
 
 Abra [`notebooks/01_coleta_gbif.ipynb`](notebooks/01_coleta_gbif.ipynb) no Colab. É preciso uma conta gratuita no [GBIF](https://www.gbif.org), com as credenciais guardadas nos Secrets do Colab como `GBIF_USER`, `GBIF_PWD` e `GBIF_EMAIL`. Escolha os museus em `MUSEUS_ATIVOS` e os filos em `FILOS`. Para os notebooks seguintes, use `imagens/<museu>` como `IMAGENS` para um museu só, ou `imagens` para todos os museus juntos.
+
+Depois da coleta, [`notebooks/04_analise_exploratoria.ipynb`](notebooks/04_analise_exploratoria.ipynb) valida o que foi baixado (arquivos legíveis, rótulos coerentes com o GBIF, licenças, páginas de livro de registro, duplicatas), mostra o funil da coleta e amostras das imagens, mede o quanto cor, brilho e fundo já preveem o filo ou o museu, e procura quase-duplicatas. No fim, monta um split agrupado: imagens com o mesmo md5 ou quase idênticas (como as fotos de bandeja do NHM, repetidas em vários espécimes) ficam sempre no mesmo split, grupos com mais de um filo saem e a divisão é estratificada por museu e filo. Os resultados ficam em `gbif_museus/analise_exploratoria/`, incluindo o `inventario.csv` e o `splits_agrupados.csv`, que pode ser passado direto ao `treinar_baseline.py` com `--splits`.
 
 ### 2. Pipeline completo no Colab
 
@@ -284,6 +287,7 @@ notebooks/
   01_coleta_gbif.ipynb         Coleta de vários museus pelo GBIF para o Google Drive
   02_pipeline_baseline_cnn.ipynb  Inventário, split, treino, avaliação e diagnóstico da CNN baseline
   03_modelos_fundacao.ipynb    DINOv2, CLIP e BioCLIP: sonda linear, zero-shot e robustez
+  04_analise_exploratoria.ipynb  Validações, análise exploratória e split agrupado da coleta de vários museus
   registros/                   Execuções salvas do Colab, com as saídas (resultados de referência)
   *.ipynb (CamelCase)          Notebooks originais de 2021 (EDA e treinos)
 data/dados_mnhn_2021.csv       Metadados da coleta de 2021
