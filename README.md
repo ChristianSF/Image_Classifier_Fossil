@@ -198,7 +198,7 @@ Com `--sem-augmentation --sem-peso-classes --epocas 10`, o treino fica próximo 
 
 ```
 01_coleta_gbif.ipynb             GBIF (vários museus) -> metadados_gbif.csv + imagens/<museu>/<filo>/*.jpg (Google Drive)
-02_pipeline_baseline_cnn.ipynb   inventário -> preparar_splits.py -> treinar_baseline.py -> comparação e diagnóstico
+02_pipeline_baseline_cnn.ipynb   inventário -> preparar_splits.py ou split agrupado do 04 -> treinar_baseline.py -> comparação e diagnóstico
 03_modelos_fundacao.ipynb        splits.csv do 02 -> embeddings (DINOv2, CLIP, BioCLIP) -> sonda linear e zero-shot
 04_analise_exploratoria.ipynb    coleta do 01 -> validações, funil, imagens, atalhos de estilo, quase-duplicatas, split agrupado
   preparar_splits.py             imagens/ -> deduplicação por md5 -> split estratificado (CSV)
@@ -228,11 +228,11 @@ Depois da coleta, [`notebooks/04_analise_exploratoria.ipynb`](notebooks/04_anali
 
 ### 2. Pipeline completo no Colab
 
-Abra [`notebooks/02_pipeline_baseline_cnn.ipynb`](notebooks/02_pipeline_baseline_cnn.ipynb), ajuste `IMAGENS` e `SAIDA` na configuração e rode tudo. As seções abaixo mostram os mesmos passos pela linha de comando.
+Abra [`notebooks/02_pipeline_baseline_cnn.ipynb`](notebooks/02_pipeline_baseline_cnn.ipynb), ajuste `IMAGENS` e `SAIDA` na configuração e rode tudo. Para a coleta do GBIF, aponte também `SPLITS_PRONTO` para o `splits_agrupados.csv` do notebook 04: o notebook usa esse split em vez de rodar o `preparar_splits.py` (que divide por arquivo e deixaria cópias da mesma foto em treino e teste) e mostra o resultado por museu. As seções abaixo mostram os mesmos passos pela linha de comando.
 
 ### 3. Modelos de fundação
 
-Depois do notebook 02 (que gera o `splits.csv`), abra [`notebooks/03_modelos_fundacao.ipynb`](notebooks/03_modelos_fundacao.ipynb) com o mesmo `SAIDA`. Os embeddings ficam salvos no Drive, em `SAIDA/modelos_fundacao/`, e não são recalculados numa segunda execução.
+Depois do notebook 02 (que gera o `splits.csv`), abra [`notebooks/03_modelos_fundacao.ipynb`](notebooks/03_modelos_fundacao.ipynb) com o mesmo `SAIDA`. Com o split agrupado do GBIF, ele mostra também o resultado de cada modelo por museu. Os embeddings ficam salvos no Drive, em `SAIDA/modelos_fundacao/`, e não são recalculados numa segunda execução.
 
 ### 4. Split
 
